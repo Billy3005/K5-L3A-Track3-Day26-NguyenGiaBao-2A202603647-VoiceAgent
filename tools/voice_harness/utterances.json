@@ -29,5 +29,8 @@
   {"id": "r02", "text": "Tôi sinh năm một nghìn chín trăm sáu mươi sáu, năm hai nghìn không trăm hai mươi bốn vừa làm thẻ. Thẻ này dùng đến bao giờ?"},
   {"id": "h01", "parts": ["Cho mình hỏi.", "Lệ phí cấp lại thẻ căn cước là bao nhiêu?"], "gap_ms": 900},
   {"id": "h02", "parts": ["Ờ, đi làm căn cước.", "Thì cần mang theo giấy tờ gì?"], "gap_ms": 1300},
-  {"id": "x01", "text": "Thôi, dừng lại. Cho mình hỏi câu khác nhé."}
+  {"id": "x01", "text": "Thôi, dừng lại. Cho mình hỏi câu khác nhé."},
+  {"id": "a01", "text": "Cái đó bao nhiêu tiền vậy?"},
+  {"id": "r03", "text": "Năm nay mình ba mươi tám tuổi, bao giờ thì phải đi đổi thẻ căn cước?"},
+  {"id": "r04", "text": "Tôi sinh năm một nghìn chín trăm tám mươi bảy, làm thẻ năm hai nghìn không trăm hai mươi mốt. Năm nào tôi phải đổi thẻ?"}
 ]
