@@ -109,6 +109,13 @@ Nếu PowerShell chặn `Activate.ps1`, chạy `Set-ExecutionPolicy -Scope Proce
 
 Mở `.env`, thay `OPENAI_API_KEY=sk-replace_me` bằng key thật. Các giá trị khác giữ mặc định.
 
+> **Chạy đúng cấu hình chốt của bài (Trợ lý Căn cước):** `.env.example` là baseline của đề (cấu hình
+> #0 trong ARCHITECTURE §4). Muốn dùng cấu hình chốt, copy
+> [`configs/can-cuoc.env.example`](configs/can-cuoc.env.example) thành `.env`
+> (`cp configs/can-cuoc.env.example .env`, PowerShell:
+> `Copy-Item configs/can-cuoc.env.example .env`) rồi điền key. Cấu hình chốt gồm `gpt-4o-mini`,
+> `KB_PREFETCH=true`, `STT_PROMPT`, `VAD_STOP_SECS=1.0`, `USER_TURN_STOP_TIMEOUT=2.0`.
+
 Kiểm tra:
 
 ```bash
