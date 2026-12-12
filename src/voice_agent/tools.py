@@ -48,7 +48,9 @@ def knowledge_tool_schema():
     )
 
 
-def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
+def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig, on_result=None):
+    """``on_result(dict)`` (tuỳ chọn) nhận bản tóm tắt kết quả, vd: để ghi vào transcript."""
+
     async def handler(params) -> None:
         query = str(params.arguments.get("query", ""))
         result = search_knowledge(kb, cfg, query)
@@ -59,6 +61,18 @@ def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
             result["found"],
             result["results"][0]["score"] if result["results"] else None,
         )
+        if on_result is not None:
+            top = result["results"][0] if result["results"] else None
+            on_result(
+                {
+                    "event": "tool_result",
+                    "name": SEARCH_KNOWLEDGE,
+                    "query": query,
+                    "found": result["found"],
+                    "top": top["question"] if top else None,
+                    "score": top["score"] if top else None,
+                }
+            )
         await params.result_callback(result)
 
     return handler

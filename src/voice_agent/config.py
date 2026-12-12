@@ -69,6 +69,8 @@ class AgentConfig:
     vad_stop_secs: float = 0.2
     vad_confidence: float = 0.7
     allow_interruptions: bool = True
+    # Im lặng bao nhiêu giây (sau khi bot nói xong) thì nhắc người dùng. 0 = tắt.
+    user_idle_secs: float = 0.0
 
     api_keys: Mapping[str, str] = field(default_factory=dict, repr=False)
 
@@ -98,6 +100,7 @@ class AgentConfig:
         _check_range(errors, "VAD_CONFIDENCE", self.vad_confidence, 0.0, 1.0)
         _check_range(errors, "KB_TOP_K", self.kb_top_k, 1, 20)
         _check_range(errors, "KB_MIN_SCORE", self.kb_min_score, 0.0, 1.0)
+        _check_range(errors, "USER_IDLE_SECS", self.user_idle_secs, 0.0, 120.0)
 
         if not self.agent_name.strip():
             errors.append("AGENT_NAME không được để trống")
@@ -127,6 +130,7 @@ class AgentConfig:
             f"voice={self.tts_voice} speed={self.tts_speed}",
             "vad": f"stop_secs={self.vad_stop_secs}, confidence={self.vad_confidence}",
             "interruptions": str(self.allow_interruptions),
+            "idle": f"{self.user_idle_secs}s" if self.user_idle_secs else "off",
             **{
                 API_KEY_ENV[p]: mask_secret(self.api_key(p))
                 for p in sorted(self.required_providers())
@@ -174,6 +178,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),
         vad_confidence=_parse(errors, "VAD_CONFIDENCE", get("VAD_CONFIDENCE", "0.7"), float),
         allow_interruptions=_parse_bool(errors, "ALLOW_INTERRUPTIONS", get("ALLOW_INTERRUPTIONS")),
+        user_idle_secs=_parse(errors, "USER_IDLE_SECS", get("USER_IDLE_SECS", "0") or "0", float),
         api_keys={p: get(name) for p, name in API_KEY_ENV.items()},
     )
     if errors:
