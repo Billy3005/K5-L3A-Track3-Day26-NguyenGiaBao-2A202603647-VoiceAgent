@@ -1,0 +1,14 @@
+{"steps": [
+ {"banner": "Trợ lý Căn cước · voice agent tiếng Việt (Pipecat)"},
+ {"wait_ms": 500},
+ {"banner": "① Câu hỏi có trong tài liệu"},
+ {"say": "e07"},
+ {"banner": "② Câu hỏi ngoài phạm vi → bot từ chối, không bịa"},
+ {"say": "e23"},
+ {"banner": "③ Ngắt lời bot khi đang nói (barge-in)"},
+ {"say": "e01", "interrupt": "x01", "after_ms": 2500},
+ {"say": "e14"},
+ {"banner": "④ Tool thứ hai: tính năm phải đổi thẻ theo năm sinh"},
+ {"say": "r01"},
+ {"banner": ""}
+]}
