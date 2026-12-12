@@ -9,6 +9,12 @@ Track 3A / 3B · Voice model & agent
 | Deadline | **23h59 ngày làm lab (GMT+7)**, coach có thể gia hạn tối đa 48 giờ |
 | Nộp bài | **Mỗi cá nhân** tự nộp link repo lên LMS, kể cả khi làm nhóm |
 
+> **Bài nộp (Nguyễn Gia Bảo, 2A202603647, L3A):** domain *hỏi đáp thủ tục thẻ Căn cước*.
+> [Báo cáo + link video](report/README.md) · [ARCHITECTURE.md](ARCHITECTURE.md) ·
+> [docs/EVALUATION.md](docs/EVALUATION.md) · bài nâng cao B (tool `check_card_renewal`),
+> C (`TurnLatencyObserver`, `voice-agent latency`), D (`USER_IDLE_SECS`) · harness đo bằng giọng
+> nói: [`tools/voice_harness/`](tools/voice_harness/).
+
 Tài liệu: [Checkpoints](CHECKPOINTS.md) · [Hướng dẫn nộp](SUBMISSION.md) ·
 [Tiêu chí chấm](RUBRIC.md) · [Quy định](RULES.md) · [Thông tin nhóm](TEAM.md)
 
@@ -134,11 +140,13 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | Nhóm | Biến | Ý nghĩa |
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
-| Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
+| Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE`, `KB_PREFETCH` | File tài liệu, số kết quả, ngưỡng "tìm thấy", tự tra cứu mỗi lượt trước khi gọi LLM |
+| Tool thứ hai | `RENEWAL_TOOL` | Bật `check_card_renewal` (tính năm phải đổi thẻ theo năm sinh) |
 | LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
+| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL`, `STT_PROMPT` | Nhận dạng giọng nói; `STT_PROMPT` là gợi ý từ vựng của domain (chỉ OpenAI) |
 | TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
-| Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
+| Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS`, `USER_TURN_STOP_TIMEOUT` | Khi nào coi là nói xong, có cho ngắt lời không, chờ tối đa bao lâu khi Smart Turn cho là câu chưa xong |
+| Im lặng | `USER_IDLE_SECS` | Sau N giây im lặng thì nhắc, lần hai chào và kết thúc (0 = tắt) |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).
 Mọi giá trị được kiểm tra khi khởi động; sai sẽ báo lỗi rõ ràng thay vì chạy lỗi giữa chừng.
