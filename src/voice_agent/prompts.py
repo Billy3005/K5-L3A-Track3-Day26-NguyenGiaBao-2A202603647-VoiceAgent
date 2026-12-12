@@ -22,8 +22,8 @@ RENEWAL_RULE = f"""7. Khi người dùng cho biết năm sinh hoặc tuổi và 
    tuổi (thêm issue_year nếu họ nói năm cấp thẻ), rồi đọc lại next_year hoặc indefinite.
    Không tự nhẩm tính năm hay tuổi. Nếu không biết năm sinh lẫn tuổi, hỏi lại; không đoán.
    Vẫn phải gọi tool này kể cả khi đã có sẵn kết quả search_knowledge về mốc tuổi. Nếu kết quả
-   có depends_on_birthday thì nói ngắn gọn cả hai trường hợp: cấp sau sinh nhật và cấp trước
-   sinh nhật (if_issued_before_birthday)."""
+   có depends_on_birthday thì đọc đúng nội dung answer_hint (cả hai trường hợp, đúng thứ tự
+   trước/sau sinh nhật), không tự diễn giải lại."""
 
 # Khi tắt RENEWAL_TOOL (chỉ để đo trước/sau): LLM tự suy ra từ mốc tuổi trong tài liệu.
 RENEWAL_RULE_NO_TOOL = """7. Câu hỏi năm nào phải đổi thẻ theo năm sinh: dựa vào mốc tuổi

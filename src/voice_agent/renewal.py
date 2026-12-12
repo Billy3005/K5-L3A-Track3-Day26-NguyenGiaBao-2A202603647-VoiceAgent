@@ -94,13 +94,20 @@ def check_card_renewal(
     result.update(after)
     if (before["indefinite"], before["next_age"]) != (after["indefinite"], after["next_age"]):
         result["depends_on_birthday"] = True
+        result["if_issued_after_birthday"] = after
         result["if_issued_before_birthday"] = before
-        result["note"] = (
-            "Kết quả phụ thuộc thẻ được cấp trước hay sau sinh nhật trong năm cấp. Nêu cả hai "
-            "trường hợp: các trường chính là khi cấp sau sinh nhật, "
-            "if_issued_before_birthday là khi cấp trước sinh nhật."
+        result["answer_hint"] = (
+            f"Nếu thẻ cấp sau sinh nhật năm {issue_year}: {_describe(after)}. "
+            f"Nếu thẻ cấp trước sinh nhật năm {issue_year}: {_describe(before)}."
         )
+        result["note"] = "Chỉ biết năm nên chưa chắc chắn: đọc đúng answer_hint, cả hai trường hợp."
     return result
+
+
+def _describe(r: dict[str, Any]) -> str:
+    if r["indefinite"]:
+        return "thẻ có giá trị không thời hạn"
+    return f"phải đổi thẻ khi đủ {r['next_age']} tuổi, tức năm {r['next_year']}"
 
 
 def _from_issue_age(age_at_issue: int, birth_year: int, this_year: int) -> dict[str, Any]:

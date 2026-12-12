@@ -108,6 +108,11 @@ def test_issue_year_at_58_depends_on_birthday():
     alt = r["if_issued_before_birthday"]
     assert alt["indefinite"] is False
     assert (alt["next_age"], alt["next_year"]) == (60, 2026)
+    assert r["if_issued_after_birthday"]["indefinite"] is True
+    assert r["answer_hint"] == (
+        "Nếu thẻ cấp sau sinh nhật năm 2024: thẻ có giá trị không thời hạn. "
+        "Nếu thẻ cấp trước sinh nhật năm 2024: phải đổi thẻ khi đủ 60 tuổi, tức năm 2026."
+    )
 
 
 def test_issue_year_at_grace_boundary_depends_on_birthday():

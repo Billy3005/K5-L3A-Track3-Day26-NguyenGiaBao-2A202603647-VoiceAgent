@@ -1,10 +1,11 @@
 """Tra cứu tài liệu bắt buộc mỗi lượt (KB_PREFETCH=true).
 
 Đo bằng giọng nói (docs/EVALUATION.md) cho thấy LLM tự quyết có gọi ``search_knowledge`` hay
-không: chỉ 10–11/28 lượt nó gọi tool này (F1, F2), các lượt còn lại có lần bịa ("đổi thẻ khi đủ 18 tuổi") hoặc từ
-chối nhầm câu có trong tài liệu. Prefetch chạy chính tool đó với câu STT nghe được, rồi chèn
-vào context một cặp tin nhắn *tool call + tool result* như thể LLM đã gọi. Vậy LLM luôn có kết
-quả tra cứu trước khi trả lời, và bớt được một lượt gọi LLM (chọn tool) mỗi câu hỏi.
+không: chỉ 10–11/28 lượt nó gọi tool này (F1, F2). Ở các lượt còn lại có lần bịa ("đổi thẻ khi
+đủ 18 tuổi") hoặc từ chối nhầm câu có trong tài liệu. Prefetch chạy chính tool đó với câu STT
+nghe được, rồi chèn vào context một cặp tin nhắn *tool call + tool result* như thể LLM đã gọi.
+Vậy LLM luôn có kết quả tra cứu trước khi trả lời, và bớt được một lượt gọi LLM (chọn tool) mỗi
+câu hỏi.
 """
 
 from __future__ import annotations
