@@ -18,9 +18,10 @@ Retrieval accuracy: 96% (25/26)
 
 Câu duy nhất sai: `'đăng ký kết hôn ở đâu'` (expect=None), nhưng retrieval khớp mục *"Có thể tích
 hợp bảo hiểm y tế, bằng lái xe vào thẻ căn cước không?"* với score 0.24, sát ngưỡng 0.2. Lý do là
-câu trả lời của mục đó có cụm "giấy chứng nhận kết hôn". Không nâng `KB_MIN_SCORE` để chữa câu
-này, vì e10 ("làm mất thẻ") đúng ở score 0.259 và e18 (VNeID) đúng ở 0.262 sẽ bị loại. Trên
-đường voice LLM vẫn từ chối đúng (dòng 24 bên dưới).
+câu trả lời của mục đó có cụm "giấy chứng nhận kết hôn". `KB_MIN_SCORE=0.25` sẽ cho 26/26 offline,
+nhưng chỉ chừa khoảng cách 0.009 với câu đúng e10 ("làm mất thẻ", 0.259) và 0.012 với e18
+(VNeID, 0.262). Bộ câu ngoài phạm vi hiện chưa có câu mới nào để kiểm chứng ngưỡng này, nên giữ
+0.2 để tránh chỉnh theo đúng bộ eval. Trên đường voice LLM vẫn từ chối đúng (dòng e24 bên dưới).
 Trong lúc soạn KB (bản chưa commit riêng), với tiêu đề viết theo văn bản luật, accuracy là
 **81% (21/26)**. Sau khi viết lại 6 tiêu đề theo cách người dân nói ("ở đâu, chỗ nào", "mất mấy
 ngày", "gửi về tận nhà", "con nhỏ", "làm mất thẻ"…), accuracy tăng lên 96%.
@@ -80,16 +81,17 @@ Lệnh: `voice-agent latency logs/transcript-a8fb6e3c.jsonl` →
 
 So sánh với các lần chạy toàn bộ trước đó (cùng 28 câu nói, chi tiết ở ARCHITECTURE §4):
 
-| Run | Khác biệt | Đúng trong phạm vi | Từ chối đúng | Bịa | Latency TB (s) |
-| --- | --- | ---: | ---: | ---: | ---: |
-| F1 `82f3cf67` | `gpt-4o-mini`, không prefetch | 19/22 | 6/6 | 2 | 4.54 |
-| F2 `0bc12075` | `gpt-4.1-mini`, không prefetch | 17/22 | 6/6 | 3 | 4.89 |
-| F3 `84a64dbb` | + prefetch | 21/22 | 6/6 | 0 | 4.05 |
-| F6 `77991d7e` | + `STT_PROMPT`, quy tắc hỏi lại câu mơ hồ | 21/22 | 6/6 | 0 | 4.31 |
-| **F7 `a8fb6e3c`** | **+ prefetch `check_card_renewal`, `answer_hint` cho ca ranh giới sinh nhật (chốt)** | **21/22** | **6/6** | **0** | **4.57** |
+| Run | Khác biệt | Đúng trong phạm vi | Tính chặt r02 | Từ chối đúng | Bịa | Latency TB (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| F1 `82f3cf67` | `gpt-4o-mini`, không prefetch | 19/22 | 18/22 | 6/6 | 2 | 4.54 |
+| F2 `0bc12075` | `gpt-4.1-mini`, không prefetch | 17/22 | 16/22 | 6/6 | 3 | 4.89 |
+| F3 `84a64dbb` | + prefetch | 21/22 | 20/22 | 6/6 | 0 | 4.05 |
+| F6 `77991d7e` | + `STT_PROMPT`, quy tắc hỏi lại câu mơ hồ | 21/22 | 20/22 | 6/6 | 0 | 4.31 |
+| **F7 `a8fb6e3c`** | **+ prefetch `check_card_renewal`, `answer_hint` cho ca ranh giới sinh nhật (chốt)** | **21/22** | **21/22** | **6/6** | **0** | **4.57** |
 
-Ghi chú: ở F1–F6, r02 được tính đúng nhưng câu trả lời "không thời hạn" mới đúng cho trường hợp
-thẻ cấp sau sinh nhật 58 tuổi. Tính chặt thì F3–F6 là 20/22. Chỉ F7 nêu đủ cả hai trường hợp.
+"Tính chặt r02": ở F1–F6 bot trả "không thời hạn" cho r02. Câu đó chỉ đúng nếu thẻ được cấp sau
+sinh nhật 58 tuổi. Người hỏi chỉ cho biết năm nên phải nêu cả hai trường hợp, và chỉ F7 làm được
+điều đó. Cột này chấm r02 theo chuẩn của F7.
 
 ## 4. Phân tích lỗi
 
@@ -119,8 +121,10 @@ thẻ cấp sau sinh nhật 58 tuổi. Tính chặt thì F3–F6 là 20/22. Ch�
    hợp giấy tờ (score 0.24). Bot vẫn từ chối vì kết quả không trả lời câu hỏi, nhưng đây là may nhờ
    LLM. Đề xuất: bài nâng cao A (embedding) hoặc ngưỡng riêng cho match chỉ dựa trên một cụm từ.
 5. **Turn-taking: Smart Turn chốt lượt sớm hoặc muộn.** Trong 28 lượt có 5 lần Smart Turn báo
-   INCOMPLETE với câu đã nói xong. Baseline (timeout 5.0 s) khiến những lượt này chờ thêm ~5 s
-   (latency 10–11 s). Timeout 2.0 s đưa p90 về ~5.5–6.4 s. Ở chiều ngược lại, câu ngập ngừng
+   INCOMPLETE với câu đã nói xong. Trên bộ 8 câu, timeout 5.0 s khiến lượt
+   như vậy chờ thêm ~5 s (latency 10–11 s). Ở #4 → #5, timeout 2.0 s giảm lượt chậm nhất (= p90
+   khi n=8) từ 10.10 xuống 6.14 s, còn trung bình tăng 4.89 → 5.04 s. Bộ 28 câu chỉ chạy với 2.0 s
+   (không có đối chứng 5.0 s): p90 5.4–6.4 s. Ở chiều ngược lại, câu ngập ngừng
    h02 ("Ờ, đi làm căn cước. … Thì cần mang theo giấy tờ gì?") đôi khi vẫn bị tách lượt ngay cả với
    VAD 1.0 s.
 
@@ -130,6 +134,15 @@ thẻ cấp sau sinh nhật 58 tuổi. Tính chặt thì F3–F6 là 20/22. Ch�
 | --- | --- | --- | --- |
 | **B. Tool thứ hai `check_card_renewal`** | `src/voice_agent/renewal.py`, `tests/test_renewal.py`, `RENEWAL_TOOL`, `extract_renewal_args` trong prefetch | `RENEWAL_TOOL=false` (`aa494631`, 4 câu nói `plans/renewal.json`): **1/4** đúng. r01 và r02 bị từ chối, r03 (38 tuổi) chỉ liệt kê mốc chung, r04 đúng 2027 | Bật tool, LLM tự gọi: 3/4 (`7a2a7284`, r03 bỏ qua tool). Thêm quy tắc prompt: 4/4 (`d5941240`), nhưng r02 chỉ nêu một trường hợp. Sửa ca ranh giới sinh nhật: r03 lại bỏ qua tool (`84725156`). Prefetch renewal: r02 bị đảo hai trường hợp (`5604b17c`). Thêm `answer_hint`: **4/4 ở cả hai lần chạy** (`75bf8097`, `8b405c2e`) và đúng r01, r02 trong F7 |
 | **C. Đo latency tự động** | `latency_observer.py`, `latency.py`, `voice-agent latency`, `tests/test_latency_idle.py` | Chỉ có TTFB từng service trong log terminal. Không có số end-to-end mỗi lượt | Mỗi lượt có `{"event":"latency","latency_s","turn_detect_s","response_s"}` trong transcript. Mọi số ở ARCHITECTURE §4 đều tính bằng lệnh này. Trên các lần chạy 28 câu, số này chỉ thấp hơn đo phía client (harness) 0.15–0.2 s (F7: 4.57 so với 4.74 s) |
-| **D. Im lặng và kết thúc** | `idle.py`, `on_user_turn_idle` trong `bot.py`, `USER_IDLE_SECS`, `tests/test_latency_idle.py` | `USER_IDLE_SECS=0`: bot nói xong rồi chờ im lặng vô hạn | `USER_IDLE_SECS=6` (`e544e0ee`): bot nói xong lúc 27.11 s; lúc 33.11 s hỏi "Bạn còn câu hỏi nào về thẻ căn cước không?"; lúc 42.58 s chào "Mình chưa nghe thấy bạn nói gì. Cảm ơn bạn đã gọi, chào bạn nhé." rồi `EndFrame`. Log server: EndFrame lúc 15:37:49, ngắt kết nối WebRTC lúc 15:37:56 |
+| **D. Im lặng và kết thúc** | `idle.py`, `on_user_turn_idle` trong `bot.py`, `USER_IDLE_SECS`, `tests/test_latency_idle.py` | `USER_IDLE_SECS=0`: bot nói xong rồi chờ im lặng vô hạn | `USER_IDLE_SECS=6` (`e544e0ee`): bot nói xong lúc 27.11 s; lúc 33.11 s hỏi "Bạn còn câu hỏi nào về thẻ căn cước không?"; lúc 42.58 s chào "Mình chưa nghe thấy bạn nói gì. Cảm ơn bạn đã gọi, chào bạn nhé." rồi `EndFrame`. Log server của phiên này (trích bên dưới): EndFrame lúc 15:37:49, ngắt kết nối WebRTC lúc 15:37:56 |
 | Thêm: prefetch | `prefetch.py`, `tests/test_prefetch.py`, `KB_PREFETCH` | F1 (`82f3cf67`): 19/22, 2 câu bịa, response 2.17 s | F3 (`84a64dbb`): 21/22, 0 câu bịa, response 1.74 s |
 | Thêm: hỏi lại câu mơ hồ | quy tắc 4 và 6 trong `prompts.py`, `plans/failure.json` | `21d234d0`: "Cái đó bao nhiêu tiền vậy?" → "Xin lỗi, mình chưa có thông tin này…" | `09158c0c`: → "Bạn muốn hỏi về lệ phí làm thẻ, đổi thẻ hay cấp lại thẻ?" |
+
+Trích log terminal của phiên idle `e544e0ee` (lọc, bỏ màu; log terminal không commit):
+
+```text
+2026-12-12 15:37:04.837 __main__:run_bot:48 - Session e544e0ee | KB 20 mục | ...
+2026-12-12 15:37:49.142 pipecat.pipeline.worker:_wait_for_pipeline_end:1401 - PipelineWorker#0: Closing. Waiting for EndFrame#0(reason: None) to reach the end of the pipeline...
+2026-12-12 15:37:56.092 pipecat.transports.smallwebrtc.transport:disconnect:560 - Disconnecting to Small WebRTC
+2026-12-12 15:37:56.097 pipecat.pipeline.worker:_wait_for_pipeline_end:1410 - PipelineWorker#0: EndFrame#0(reason: None) reached the end of the pipeline, pipeline is closing.
+```

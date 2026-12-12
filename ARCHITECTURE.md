@@ -142,6 +142,9 @@ xychart-beta
     bar [4.65, 4.99, 5.68, 5.44, 4.89, 5.04, 4.04, 3.93, 4.64]
 ```
 
+Ở F1–F6, r02 được chấm đúng dù chỉ nêu trường hợp thẻ cấp sau sinh nhật. Chấm theo chuẩn của F7
+(nêu cả hai trường hợp) thì F1 18/22, F2 16/22, F3–F6 20/22 (xem EVALUATION §3).
+
 **Kết luận và cấu hình chốt (#7 / F7).** Cấu hình chốt gồm `VAD_STOP_SECS=1.0`,
 `USER_TURN_STOP_TIMEOUT=2.0`, `gpt-4o-mini`, `KB_PREFETCH=true` và `STT_PROMPT`. Lý do:
 
