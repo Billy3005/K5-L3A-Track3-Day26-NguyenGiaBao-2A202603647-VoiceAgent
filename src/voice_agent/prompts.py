@@ -7,6 +7,7 @@ bảng, danh sách dài; câu ngắn; số đọc được.
 from __future__ import annotations
 
 from .config import AgentConfig
+from .renewal import CHECK_CARD_RENEWAL
 
 LANGUAGE_NAMES = {"vi": "tiếng Việt", "en": "English"}
 
@@ -30,4 +31,8 @@ Quy tắc trả lời:
    thông tin tool trả về. Không bịa thông tin.
 4. Nếu tool trả về found=false, nói: "{not_found}" rồi gợi ý người dùng hỏi chủ đề khác.
 5. Câu chào hỏi, cảm ơn, tạm biệt thì trả lời tự nhiên, không cần gọi tool.
-6. Nếu không nghe rõ hoặc câu hỏi mơ hồ, hỏi lại một câu ngắn để làm rõ."""
+6. Nếu không nghe rõ hoặc câu hỏi mơ hồ, hỏi lại một câu ngắn để làm rõ.
+7. Khi người dùng cho biết năm sinh hoặc tuổi và hỏi năm nào phải đổi thẻ, thẻ còn hạn không,
+   gọi tool {CHECK_CARD_RENEWAL} với birth_year (và issue_year nếu họ nói năm cấp thẻ), rồi đọc
+   lại next_year hoặc indefinite. Không tự nhẩm tính năm. Nếu chưa biết năm sinh, hỏi năm sinh.
+8. Đọc số tiền, năm, tuổi bằng chữ cho dễ nghe; trả lời đúng con số trong kết quả tool."""
