@@ -75,3 +75,31 @@ async def test_processor_appends_to_context_frame(base_env):
 def test_kb_prefetch_flag(base_env):
     assert load_config(base_env).kb_prefetch is False
     assert load_config({**base_env, "KB_PREFETCH": "true"}).kb_prefetch is True
+
+
+def test_renewal_question_with_numbers_is_prefetched_too():
+    import datetime as dt
+
+    from voice_agent.renewal import extract_renewal_args
+
+    assert extract_renewal_args("Năm nay mình 38 tuổi, bao giờ thì phải đi đổi thẻ căn cước?") == {
+        "age": 38
+    }
+    r02 = "Tôi sinh năm 1966, năm 2024 vừa làm thẻ. Thẻ này dùng đến bao giờ?"
+    assert extract_renewal_args(r02) == {"birth_year": 1966, "issue_year": 2024}
+    assert extract_renewal_args("Con tôi 15 tuổi có làm căn cước cho bé được không?") is None
+    assert extract_renewal_args("Mấy tuổi thì phải đổi thẻ căn cước?") is None
+
+    events: list[dict] = []
+    cfg = load_config({"OPENAI_API_KEY": "sk-test-123456", "KB_PREFETCH": "true"})
+    pre = Prefetcher(KB, cfg, on_result=events.append, today=dt.date(2026, 12, 12))
+    extra = pre.apply([{"role": "user", "content": "Mình 38 tuổi, khi nào phải đổi thẻ?"}])
+    names = [m["tool_calls"][0]["function"]["name"] for m in extra if m["role"] == "assistant"]
+    assert names == ["search_knowledge", "check_card_renewal"]
+    assert json.loads(extra[-1]["content"])["next_year"] == 2028
+    assert [e["name"] for e in events] == ["search_knowledge", "check_card_renewal"]
+
+    off = load_config({"OPENAI_API_KEY": "sk-test-123456", "RENEWAL_TOOL": "false"})
+    turn = [{"role": "user", "content": "Mình 38 tuổi, khi nào đổi thẻ?"}]
+    extra = Prefetcher(KB, off).apply(turn)
+    assert len(extra) == 2

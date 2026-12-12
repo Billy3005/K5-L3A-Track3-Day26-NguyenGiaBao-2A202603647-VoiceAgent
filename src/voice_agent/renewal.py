@@ -13,6 +13,7 @@ thời gian mà LLM không tự tính đúng được. Tính theo năm: "năm đ
 from __future__ import annotations
 
 import datetime as dt
+import re
 from typing import Any
 
 CHECK_CARD_RENEWAL = "check_card_renewal"
@@ -86,38 +87,83 @@ def check_card_renewal(
         )
         return result
 
-    age_at_issue = issue_year - birth_year
-    if age_at_issue >= INDEFINITE_FROM_AGE:
-        result.update(
-            indefinite=True,
-            next_age=None,
-            next_year=None,
-            note="Thẻ cấp khi đã từ đủ 58 tuổi có giá trị không thời hạn.",
+    # Chỉ biết năm nên tuổi lúc cấp là (issue_year - birth_year) nếu cấp sau sinh nhật, hoặc kém
+    # 1 nếu cấp trước sinh nhật. Hai khả năng có thể cho kết quả khác nhau ở ranh giới.
+    after = _from_issue_age(issue_year - birth_year, birth_year, this_year)
+    before = _from_issue_age(issue_year - birth_year - 1, birth_year, this_year)
+    result.update(after)
+    if (before["indefinite"], before["next_age"]) != (after["indefinite"], after["next_age"]):
+        result["depends_on_birthday"] = True
+        result["if_issued_before_birthday"] = before
+        result["note"] = (
+            "Kết quả phụ thuộc thẻ được cấp trước hay sau sinh nhật trong năm cấp. Nêu cả hai "
+            "trường hợp: các trường chính là khi cấp sau sinh nhật, "
+            "if_issued_before_birthday là khi cấp trước sinh nhật."
         )
-        return result
+    return result
 
+
+def _from_issue_age(age_at_issue: int, birth_year: int, this_year: int) -> dict[str, Any]:
+    if age_at_issue >= INDEFINITE_FROM_AGE:
+        return {
+            "indefinite": True,
+            "next_age": None,
+            "next_year": None,
+            "note": "Thẻ cấp khi đã từ đủ 58 tuổi có giá trị không thời hạn.",
+        }
     nxt = _next_milestone(age_at_issue)
     grace = nxt is not None and nxt - age_at_issue <= GRACE_YEARS
     if grace:
         nxt = _next_milestone(nxt)
     if nxt is None:
-        result.update(indefinite=True, next_age=None, next_year=None, note="Thẻ không thời hạn.")
-        return result
+        return {"indefinite": True, "next_age": None, "next_year": None,
+                "note": "Thẻ không thời hạn."}
     next_year = birth_year + nxt
-    result.update(
-        indefinite=False,
-        mandatory=True,
-        next_age=nxt,
-        next_year=next_year,
-        grace_applied=grace,
-        overdue=next_year < this_year,
-        note=(
+    return {
+        "indefinite": False,
+        "mandatory": True,
+        "next_age": nxt,
+        "next_year": next_year,
+        "grace_applied": grace,
+        "overdue": next_year < this_year,
+        "note": (
             "Thẻ cấp trong vòng 2 năm trước mốc tuổi nên dùng được đến mốc kế tiếp."
             if grace
             else "Đổi thẻ vào năm đủ tuổi ghi ở next_age."
         ),
-    )
-    return result
+    }
+
+
+_BIRTH = re.compile(r"sinh năm (\d{4})")
+_ISSUE = (
+    re.compile(r"(?:cấp|làm|đổi)(?: thẻ)?(?: vào)? năm (\d{4})"),
+    re.compile(r"năm (\d{4}),? (?:vừa |mới |đã )?(?:được )?(?:làm|cấp|đổi)"),
+)
+_AGE = re.compile(r"(\d{1,3}) tuổi")
+_INTENT = re.compile(r"đổi thẻ|hết hạn|còn hạn|dùng đến|dùng tới")
+
+
+def extract_renewal_args(text: str) -> dict[str, int] | None:
+    """Lấy birth_year / age / issue_year từ câu STT nếu đó là câu hỏi đổi thẻ có kèm số.
+
+    STT ghi số bằng chữ số ("sinh năm 1999", "38 tuổi"). Chỉ trả về khi câu có ý hỏi đổi thẻ /
+    hạn thẻ và có năm sinh hoặc tuổi; còn lại trả None để LLM tự quyết.
+    """
+    low = text.lower()
+    if not _INTENT.search(low):
+        return None
+    args: dict[str, int] = {}
+    if m := _BIRTH.search(low):
+        args["birth_year"] = int(m.group(1))
+    elif m := _AGE.search(low):
+        args["age"] = int(m.group(1))
+    else:
+        return None
+    for pattern in _ISSUE:
+        if m := pattern.search(low):
+            args["issue_year"] = int(m.group(1))
+            break
+    return args
 
 
 def renewal_tool_schema():

@@ -97,3 +97,27 @@ def test_age_instead_of_birth_year():
 def test_missing_birth_year_and_age_is_rejected():
     assert check_card_renewal(today=TODAY)["ok"] is False
     assert check_card_renewal(age=200, today=TODAY)["ok"] is False
+
+
+def test_issue_year_at_58_depends_on_birthday():
+    # Sinh 1966, cấp 2024: sau sinh nhật thì đã đủ 58 (không thời hạn), trước sinh nhật mới 57
+    # tuổi (đổi khi đủ 60, năm 2026). Chỉ biết năm nên phải nêu cả hai.
+    r = check_card_renewal(1966, 2024, today=TODAY)
+    assert r["indefinite"] is True
+    assert r["depends_on_birthday"] is True
+    alt = r["if_issued_before_birthday"]
+    assert alt["indefinite"] is False
+    assert (alt["next_age"], alt["next_year"]) == (60, 2026)
+
+
+def test_issue_year_at_grace_boundary_depends_on_birthday():
+    # Sinh 2000, cấp 2023: sau sinh nhật 23 tuổi (trong 2 năm trước 25) -> dùng đến 40;
+    # trước sinh nhật 22 tuổi -> đổi năm 25 tuổi.
+    r = check_card_renewal(2000, 2023, today=TODAY)
+    assert (r["next_age"], r["depends_on_birthday"]) == (40, True)
+    assert r["if_issued_before_birthday"]["next_age"] == 25
+
+
+@pytest.mark.parametrize(("birth_year", "issue_year"), [(1999, 2018), (1987, 2021), (1966, 2025)])
+def test_no_birthday_ambiguity_away_from_boundary(birth_year, issue_year):
+    assert "depends_on_birthday" not in check_card_renewal(birth_year, issue_year, today=TODAY)

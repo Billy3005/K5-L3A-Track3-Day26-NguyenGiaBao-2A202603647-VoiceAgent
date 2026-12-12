@@ -1,7 +1,7 @@
 """Tra cứu tài liệu bắt buộc mỗi lượt (KB_PREFETCH=true).
 
 Đo bằng giọng nói (docs/EVALUATION.md) cho thấy LLM tự quyết có gọi ``search_knowledge`` hay
-không: 11–13/28 lượt nó trả lời không gọi tool, có lần bịa ("đổi thẻ khi đủ 18 tuổi") hoặc từ
+không: chỉ 10–11/28 lượt nó gọi tool này (F1, F2), các lượt còn lại có lần bịa ("đổi thẻ khi đủ 18 tuổi") hoặc từ
 chối nhầm câu có trong tài liệu. Prefetch chạy chính tool đó với câu STT nghe được, rồi chèn
 vào context một cặp tin nhắn *tool call + tool result* như thể LLM đã gọi. Vậy LLM luôn có kết
 quả tra cứu trước khi trả lời, và bớt được một lượt gọi LLM (chọn tool) mỗi câu hỏi.
@@ -15,6 +15,7 @@ from typing import Any
 
 from .config import AgentConfig
 from .knowledge import KnowledgeBase
+from .renewal import CHECK_CARD_RENEWAL, check_card_renewal, extract_renewal_args
 from .tools import SEARCH_KNOWLEDGE, search_knowledge
 
 
@@ -31,8 +32,15 @@ def last_user_text(messages: list[dict]) -> str | None:
     return None
 
 
-def prefetch_messages(call_id: str, query: str, result: dict[str, Any]) -> list[dict]:
-    """Cặp tin nhắn chuẩn OpenAI: assistant gọi search_knowledge, rồi kết quả của tool."""
+def prefetch_messages(
+    call_id: str,
+    query: str,
+    result: dict[str, Any],
+    name: str = SEARCH_KNOWLEDGE,
+    arguments: dict[str, Any] | None = None,
+) -> list[dict]:
+    """Cặp tin nhắn chuẩn OpenAI: assistant gọi tool, rồi kết quả của tool."""
+    args = {"query": query} if arguments is None else arguments
     return [
         {
             "role": "assistant",
@@ -41,8 +49,8 @@ def prefetch_messages(call_id: str, query: str, result: dict[str, Any]) -> list[
                     "id": call_id,
                     "type": "function",
                     "function": {
-                        "name": SEARCH_KNOWLEDGE,
-                        "arguments": json.dumps({"query": query}, ensure_ascii=False),
+                        "name": name,
+                        "arguments": json.dumps(args, ensure_ascii=False),
                     },
                 }
             ],
@@ -63,10 +71,12 @@ class Prefetcher:
         kb: KnowledgeBase,
         cfg: AgentConfig,
         on_result: Callable[[dict], None] | None = None,
+        today=None,
     ):
         self.kb = kb
         self.cfg = cfg
         self.on_result = on_result
+        self.today = today
         self.count = 0
         self._last_query: str | None = None
 
@@ -93,7 +103,21 @@ class Prefetcher:
                     "score": top["score"] if top else None,
                 }
             )
-        return prefetch_messages(f"prefetch_{self.count}", query, result)
+        extra = prefetch_messages(f"prefetch_{self.count}", query, result)
+        # Câu hỏi đổi thẻ có năm sinh / tuổi: tính luôn bằng check_card_renewal, vì khi đã có kết
+        # quả tra cứu mốc tuổi LLM hay trả lời chung chung thay vì gọi tool (session 84725156).
+        renewal_args = extract_renewal_args(query) if self.cfg.renewal_tool else None
+        if renewal_args:
+            renewal = check_card_renewal(**renewal_args, today=self.today)
+            if self.on_result is not None and first_time:
+                self.on_result(
+                    {"event": "tool_result", "name": CHECK_CARD_RENEWAL, "prefetch": True,
+                     "args": renewal_args, **renewal}
+                )
+            extra += prefetch_messages(
+                f"prefetch_{self.count}_renewal", query, renewal, CHECK_CARD_RENEWAL, renewal_args
+            )
+        return extra
 
 
 def make_prefetch_processor(prefetcher: Prefetcher):
