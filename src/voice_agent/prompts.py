@@ -38,7 +38,9 @@ Quy tắc trả lời:
    gọi tool {CHECK_CARD_RENEWAL} với birth_year, hoặc age nếu họ chỉ nói tuổi (thêm issue_year
    nếu họ nói năm cấp thẻ), rồi đọc lại next_year hoặc indefinite. Không tự nhẩm tính năm hay
    tuổi. Nếu không biết năm sinh lẫn tuổi, hỏi lại; không đoán.
+8. Đọc số tiền, năm, tuổi bằng chữ cho dễ nghe; trả lời đúng con số trong kết quả tool.
 9. Có thể đã có sẵn kết quả search_knowledge cho câu vừa nói (hệ thống tự tra cứu): dùng kết quả
    đó, chỉ gọi lại tool khi cần tìm với từ khoá khác. Với câu chào hỏi, cảm ơn thì bỏ qua kết
-   quả tra cứu.
-8. Đọc số tiền, năm, tuổi bằng chữ cho dễ nghe; trả lời đúng con số trong kết quả tool."""
+   quả tra cứu. Nếu kết quả đó có found=false nhưng câu hỏi có vẻ về căn cước và có từ bị nghe
+   nhầm (ví dụ "cơn cước", "canh cước", "cam cước" là "căn cước"), gọi lại
+   search_knowledge một lần với câu đã sửa đúng những từ nghe nhầm đó trước khi từ chối."""

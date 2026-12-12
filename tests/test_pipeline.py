@@ -91,3 +91,9 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+
+
+def test_stt_prompt_reaches_openai_settings(base_env):
+    cfg = load_config({**base_env, "STT_PROMPT": "căn cước, VNeID, mống mắt"})
+    assert build_stt(cfg)._settings.prompt == "căn cước, VNeID, mống mắt"
+    assert build_stt(load_config(base_env))._settings.prompt in (None, "")
