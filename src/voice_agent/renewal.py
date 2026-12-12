@@ -28,10 +28,20 @@ def _next_milestone(age: int) -> int | None:
 
 
 def check_card_renewal(
-    birth_year: int, issue_year: int | None = None, today: dt.date | None = None
+    birth_year: int | None = None,
+    issue_year: int | None = None,
+    today: dt.date | None = None,
+    age: int | None = None,
 ) -> dict[str, Any]:
-    """Mốc đổi thẻ tiếp theo. Luôn có ``ok``; ``ok=False`` kèm ``reason`` khi đầu vào sai."""
+    """Mốc đổi thẻ tiếp theo. Luôn có ``ok``; ``ok=False`` kèm ``reason`` khi đầu vào sai.
+
+    Người dùng hay nói tuổi thay vì năm sinh: truyền ``age`` thì năm sinh = năm nay − tuổi.
+    """
     this_year = (today or dt.date.today()).year
+    if birth_year is None:
+        if age is None or not 0 <= age <= 130:
+            return {"ok": False, "reason": "cần birth_year hoặc age (0..130)"}
+        birth_year = this_year - age
     if not MIN_BIRTH_YEAR <= birth_year <= this_year:
         return {"ok": False, "reason": f"birth_year phải nằm trong [{MIN_BIRTH_YEAR}, {this_year}]"}
     if issue_year is not None and not birth_year <= issue_year <= this_year:
@@ -122,13 +132,18 @@ def renewal_tool_schema():
         ),
         properties={
             "birth_year": {"type": "integer", "description": "Năm sinh, ví dụ 1999."},
+            "age": {
+                "type": "integer",
+                "description": "Tuổi hiện tại, chỉ dùng khi người dùng nói tuổi thay vì năm sinh. "
+                "Không tự đổi tuổi ra năm sinh.",
+            },
             "issue_year": {
                 "type": "integer",
                 "description": "Năm được cấp thẻ hiện tại, nếu người dùng nói. Bỏ trống nếu "
                 "không biết.",
             },
         },
-        required=["birth_year"],
+        required=[],
     )
 
 
@@ -137,14 +152,16 @@ def make_renewal_handler(today: dt.date | None = None, on_result=None):
 
     async def handler(params) -> None:
         args = params.arguments or {}
+        def as_int(name: str) -> int | None:
+            raw = args.get(name)
+            return int(raw) if raw not in (None, "") else None
+
         try:
-            birth_year = int(args.get("birth_year"))
-            issue_raw = args.get("issue_year")
-            issue_year = int(issue_raw) if issue_raw not in (None, "") else None
+            birth_year, issue_year, age = as_int("birth_year"), as_int("issue_year"), as_int("age")
         except (TypeError, ValueError):
-            result = {"ok": False, "reason": "birth_year/issue_year phải là số năm"}
+            result = {"ok": False, "reason": "birth_year/issue_year/age phải là số"}
         else:
-            result = check_card_renewal(birth_year, issue_year, today=today)
+            result = check_card_renewal(birth_year, issue_year, today=today, age=age)
         logger.info("tool={} args={} result={}", CHECK_CARD_RENEWAL, args, result)
         if on_result is not None:
             on_result({"event": "tool_result", "name": CHECK_CARD_RENEWAL, **result})

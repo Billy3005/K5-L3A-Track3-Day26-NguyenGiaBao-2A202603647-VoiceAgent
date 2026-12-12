@@ -84,4 +84,16 @@ def test_tool_registers_on_llm(base_env):
     llm = build_llm(load_config(base_env), "x")
     llm.register_function(CHECK_CARD_RENEWAL, make_renewal_handler())
     assert llm.has_function(CHECK_CARD_RENEWAL)
-    assert renewal_tool_schema().required == ["birth_year"]
+    schema = renewal_tool_schema()
+    assert schema.required == [] and {"birth_year", "age", "issue_year"} <= set(schema.properties)
+
+
+def test_age_instead_of_birth_year():
+    # "Con tôi 15 tuổi": năm sinh = 2026 - 15 = 2011, mốc kế tiếp 25 tuổi năm 2036.
+    r = check_card_renewal(age=15, today=TODAY)
+    assert r["birth_year"] == 2011 and r["next_age"] == 25 and r["next_year"] == 2036
+
+
+def test_missing_birth_year_and_age_is_rejected():
+    assert check_card_renewal(today=TODAY)["ok"] is False
+    assert check_card_renewal(age=200, today=TODAY)["ok"] is False

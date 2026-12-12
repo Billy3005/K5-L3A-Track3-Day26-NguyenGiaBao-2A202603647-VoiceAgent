@@ -50,6 +50,8 @@ class AgentConfig:
     knowledge_path: Path = PROJECT_ROOT / "knowledge" / "faq.md"
     kb_top_k: int = 3
     kb_min_score: float = 0.2
+    # Tự chạy search_knowledge với câu người dùng mỗi lượt, không chờ LLM quyết định gọi tool.
+    kb_prefetch: bool = False
 
     llm_provider: str = "openai"
     llm_model: str = ""
@@ -71,6 +73,8 @@ class AgentConfig:
     allow_interruptions: bool = True
     # Im lặng bao nhiêu giây (sau khi bot nói xong) thì nhắc người dùng. 0 = tắt.
     user_idle_secs: float = 0.0
+    # Smart-turn cho rằng câu chưa xong thì chờ tối đa bấy nhiêu giây im lặng rồi mới chốt lượt.
+    user_turn_stop_timeout: float = 5.0
 
     api_keys: Mapping[str, str] = field(default_factory=dict, repr=False)
 
@@ -101,6 +105,7 @@ class AgentConfig:
         _check_range(errors, "KB_TOP_K", self.kb_top_k, 1, 20)
         _check_range(errors, "KB_MIN_SCORE", self.kb_min_score, 0.0, 1.0)
         _check_range(errors, "USER_IDLE_SECS", self.user_idle_secs, 0.0, 120.0)
+        _check_range(errors, "USER_TURN_STOP_TIMEOUT", self.user_turn_stop_timeout, 0.5, 30.0)
 
         if not self.agent_name.strip():
             errors.append("AGENT_NAME không được để trống")
@@ -121,14 +126,15 @@ class AgentConfig:
         """Bảng tóm tắt để in ra màn hình — key đã được che."""
         return {
             "agent": f"{self.agent_name} ({self.language})",
-            "knowledge": str(self.knowledge_path),
+            "knowledge": f"{self.knowledge_path} (prefetch={self.kb_prefetch})",
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
             + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
             "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}",
             "tts": f"{self.tts_provider}:{self.model_for('tts') or 'default'} "
             f"voice={self.tts_voice} speed={self.tts_speed}",
-            "vad": f"stop_secs={self.vad_stop_secs}, confidence={self.vad_confidence}",
+            "vad": f"stop_secs={self.vad_stop_secs}, confidence={self.vad_confidence}, "
+            f"turn_stop_timeout={self.user_turn_stop_timeout}",
             "interruptions": str(self.allow_interruptions),
             "idle": f"{self.user_idle_secs}s" if self.user_idle_secs else "off",
             **{
@@ -163,6 +169,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         knowledge_path=knowledge,
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
         kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
+        kb_prefetch=_parse_bool(errors, "KB_PREFETCH", get("KB_PREFETCH") or "false"),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),
@@ -179,6 +186,12 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         vad_confidence=_parse(errors, "VAD_CONFIDENCE", get("VAD_CONFIDENCE", "0.7"), float),
         allow_interruptions=_parse_bool(errors, "ALLOW_INTERRUPTIONS", get("ALLOW_INTERRUPTIONS")),
         user_idle_secs=_parse(errors, "USER_IDLE_SECS", get("USER_IDLE_SECS", "0") or "0", float),
+        user_turn_stop_timeout=_parse(
+            errors,
+            "USER_TURN_STOP_TIMEOUT",
+            get("USER_TURN_STOP_TIMEOUT", "5.0") or "5.0",
+            float,
+        ),
         api_keys={p: get(name) for p, name in API_KEY_ENV.items()},
     )
     if errors:

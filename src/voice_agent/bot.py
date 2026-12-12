@@ -33,6 +33,7 @@ from .config import AgentConfig, load_config
 from .idle import IdlePolicy
 from .knowledge import KnowledgeBase
 from .latency_observer import TurnLatencyObserver
+from .prefetch import Prefetcher, make_prefetch_processor
 from .prompts import build_system_prompt
 from .renewal import CHECK_CARD_RENEWAL, make_renewal_handler, renewal_tool_schema
 from .services import build_llm, build_stt, build_tts, build_vad
@@ -74,14 +75,22 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
             user_mute_strategies=[] if cfg.allow_interruptions else [AlwaysUserMuteStrategy()],
             # Bài nâng cao D: 0 = tắt nhắc khi người dùng im lặng.
             user_idle_timeout=cfg.user_idle_secs,
+            user_turn_stop_timeout=cfg.user_turn_stop_timeout,
         ),
     )
 
+    # KB_PREFETCH=true: tra cứu tài liệu bắt buộc mỗi lượt, trước khi LLM chạy.
+    prefetch = (
+        [make_prefetch_processor(Prefetcher(kb, cfg, on_result=transcript.write_event))]
+        if cfg.kb_prefetch
+        else []
+    )
     pipeline = Pipeline(
         [
             transport.input(),
             stt,
             user_aggregator,
+            *prefetch,
             llm,
             tts,
             transport.output(),

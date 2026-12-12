@@ -74,3 +74,10 @@ def test_summary_never_leaks_api_key(base_env):
     rendered = repr(cfg) + str(cfg.summary())
     assert base_env["OPENAI_API_KEY"] not in rendered
     assert mask_secret("sk-replace_me") == "<chưa đặt>"
+
+
+def test_user_turn_stop_timeout(base_env):
+    assert load_config(base_env).user_turn_stop_timeout == 5.0
+    assert load_config({**base_env, "USER_TURN_STOP_TIMEOUT": "2"}).user_turn_stop_timeout == 2.0
+    with pytest.raises(ConfigError, match="USER_TURN_STOP_TIMEOUT"):
+        load_config({**base_env, "USER_TURN_STOP_TIMEOUT": "0.1"}).validate()

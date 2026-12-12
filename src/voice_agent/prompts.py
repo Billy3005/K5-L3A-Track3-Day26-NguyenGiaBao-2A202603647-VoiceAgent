@@ -35,6 +35,10 @@ Quy tắc trả lời:
 5. Câu chào hỏi, cảm ơn, tạm biệt thì trả lời tự nhiên, không cần gọi tool.
 6. Nếu không nghe rõ hoặc câu hỏi mơ hồ, hỏi lại một câu ngắn để làm rõ.
 7. Khi người dùng cho biết năm sinh hoặc tuổi và hỏi năm nào phải đổi thẻ, thẻ còn hạn không,
-   gọi tool {CHECK_CARD_RENEWAL} với birth_year (và issue_year nếu họ nói năm cấp thẻ), rồi đọc
-   lại next_year hoặc indefinite. Không tự nhẩm tính năm. Nếu chưa biết năm sinh, hỏi năm sinh.
+   gọi tool {CHECK_CARD_RENEWAL} với birth_year, hoặc age nếu họ chỉ nói tuổi (thêm issue_year
+   nếu họ nói năm cấp thẻ), rồi đọc lại next_year hoặc indefinite. Không tự nhẩm tính năm hay
+   tuổi. Nếu không biết năm sinh lẫn tuổi, hỏi lại; không đoán.
+9. Có thể đã có sẵn kết quả search_knowledge cho câu vừa nói (hệ thống tự tra cứu): dùng kết quả
+   đó, chỉ gọi lại tool khi cần tìm với từ khoá khác. Với câu chào hỏi, cảm ơn thì bỏ qua kết
+   quả tra cứu.
 8. Đọc số tiền, năm, tuổi bằng chữ cho dễ nghe; trả lời đúng con số trong kết quả tool."""
