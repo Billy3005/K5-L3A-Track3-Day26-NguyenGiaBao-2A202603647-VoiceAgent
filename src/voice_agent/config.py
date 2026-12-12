@@ -52,6 +52,8 @@ class AgentConfig:
     kb_min_score: float = 0.2
     # Tự chạy search_knowledge với câu người dùng mỗi lượt, không chờ LLM quyết định gọi tool.
     kb_prefetch: bool = False
+    # Bật tool check_card_renewal (tính năm phải đổi thẻ). Tắt để so sánh trước/sau.
+    renewal_tool: bool = True
 
     llm_provider: str = "openai"
     llm_model: str = ""
@@ -129,6 +131,7 @@ class AgentConfig:
         return {
             "agent": f"{self.agent_name} ({self.language})",
             "knowledge": f"{self.knowledge_path} (prefetch={self.kb_prefetch})",
+            "tools": "search_knowledge" + (", check_card_renewal" if self.renewal_tool else ""),
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
             + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
@@ -173,6 +176,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
         kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
         kb_prefetch=_parse_bool(errors, "KB_PREFETCH", get("KB_PREFETCH") or "false"),
+        renewal_tool=_parse_bool(errors, "RENEWAL_TOOL", get("RENEWAL_TOOL") or "true"),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),

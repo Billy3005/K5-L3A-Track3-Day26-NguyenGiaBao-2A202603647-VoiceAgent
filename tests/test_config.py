@@ -81,3 +81,13 @@ def test_user_turn_stop_timeout(base_env):
     assert load_config({**base_env, "USER_TURN_STOP_TIMEOUT": "2"}).user_turn_stop_timeout == 2.0
     with pytest.raises(ConfigError, match="USER_TURN_STOP_TIMEOUT"):
         load_config({**base_env, "USER_TURN_STOP_TIMEOUT": "0.1"}).validate()
+
+
+def test_renewal_tool_flag_controls_prompt():
+    from voice_agent.prompts import build_system_prompt
+
+    on = load_config({"OPENAI_API_KEY": "sk-test-123456"})
+    off = load_config({"OPENAI_API_KEY": "sk-test-123456", "RENEWAL_TOOL": "false"})
+    assert on.renewal_tool is True and off.renewal_tool is False
+    assert "check_card_renewal" in build_system_prompt(on)
+    assert "check_card_renewal" not in build_system_prompt(off)

@@ -53,9 +53,12 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     llm.register_function(
         SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg, on_result=transcript.write_event)
     )
-    llm.register_function(
-        CHECK_CARD_RENEWAL, make_renewal_handler(on_result=transcript.write_event)
-    )
+    tool_schemas = [knowledge_tool_schema()]
+    if cfg.renewal_tool:
+        llm.register_function(
+            CHECK_CARD_RENEWAL, make_renewal_handler(on_result=transcript.write_event)
+        )
+        tool_schemas.append(renewal_tool_schema())
 
     @llm.event_handler("on_function_calls_started")
     async def on_function_calls_started(service, function_calls):
@@ -64,9 +67,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
                 {"event": "tool_call", "name": call.function_name, "args": call.arguments}
             )
 
-    context = LLMContext(
-        tools=ToolsSchema(standard_tools=[knowledge_tool_schema(), renewal_tool_schema()])
-    )
+    context = LLMContext(tools=ToolsSchema(standard_tools=tool_schemas))
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
